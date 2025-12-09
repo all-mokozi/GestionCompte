@@ -1,0 +1,155 @@
+@model DevoirC_.ViewModels.CompteDetailsViewModel
+@{
+    Layout = null; // Pour que la page s'affiche seule
+}
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestion du compte</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        .badge-depot { background-color: #28a745; }
+        .badge-retrait { background-color: #dc3545; }
+        .bg-light-box { background: #f8f9fa; border-radius: 10px; padding: 20px; }
+    </style>
+</head>
+<body class="p-4">
+    <h2 class="mb-4">Gestion du compte</h2>
+
+    @if (Model == null && !string.IsNullOrEmpty(ViewBag.Message))
+    {
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            <strong>@ViewBag.Message</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="mb-4">
+        <form class="d-flex mb-4" role="search" method="get">
+            <input class="form-control me-2" type="search" placeholder="Rechercher par N° de compte" name="numero" value="@ViewBag.Numero">
+            <button class="btn btn-primary" type="submit">Rechercher</button>
+        </form>
+    </div>
+
+    @if (Model != null)
+    {
+        <div class="row g-4">
+
+            <!-- Informations du compte -->
+            <div class="col-md-4">
+                <div class="bg-light-box shadow-sm">
+                    <h5 class="mb-3">Informations du compte</h5>
+                    <p><strong>N° Compte:</strong> @Model.NumeroCompte</p>
+                    <p><strong>Titulaire:</strong> @Model.NomComplet</p>
+                    <p><strong>Type:</strong> <span class="badge bg-info text-dark">@Model.Type</span></p>
+                    <p><strong>Solde actuel:</strong>
+                        <span class="fw-bold @(Model.SoldeActuel < 0 ? "text-danger" : "text-success")">
+                            @Model.SoldeActuel.ToString("N0") FCFA
+                        </span>
+                    </p>
+                    <p><strong>Date de création:</strong> @Model.DateCreation.ToString("dd/MM/yyyy")</p>
+                    <p><strong>Statut:</strong>
+                        <span class="badge bg-warning text-dark">@((Model.Statut == DevoirC_.StatutCompte.Actif) ? "Actif" : "Inactif")</span>
+                    </p>
+                </div>
+
+                <div class="bg-light-box shadow-sm mt-3">
+                    <h5 class="mb-3">Statistiques</h5>
+                    <p><strong>Total dépôts:</strong> <span class="text-success">@ViewBag.TotalDepots.ToString("N0") FCFA</span></p>
+                    <p><strong>Total retraits:</strong> <span class="text-danger">@ViewBag.TotalRetraits.ToString("N0") FCFA</span></p>
+                    <p><strong>Nombre transactions:</strong> @ViewBag.NombreTransactions</p>
+                    <p><strong>Dernière transaction:</strong> @(ViewBag.DerniereTransaction != null ? ((DateTime)ViewBag.DerniereTransaction).ToString("dd/MM/yyyy") : "N/A")</p>
+                </div>
+            </div>
+
+            <!-- Historique transactions -->
+            <div class="col-md-8">
+                <div class="bg-light-box shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">Historique des transactions</h5>
+                        <form method="get" class="d-flex gap-2">
+                            <input type="hidden" name="numero" value="@ViewBag.Numero">
+                            <select class="form-select form-select-sm" name="type" style="width:auto;">
+    <option value="">Tous les types</option>
+    @if (ViewBag.Type != null && ViewBag.Type.ToLower() == "depot")
+    {
+        <option value="depot" selected>Dépôts</option>
+        <option value="retrait">Retraits</option>
+    }
+    else if (ViewBag.Type != null && ViewBag.Type.ToLower() == "retrait")
+    {
+        <option value="depot">Dépôts</option>
+        <option value="retrait" selected>Retraits</option>
+    }
+    else
+    {
+        <option value="depot">Dépôts</option>
+        <option value="retrait">Retraits</option>
+    }
+</select>
+
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Filtrer</button>
+                        </form>
+                    </div>
+
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Montant</th>
+                                <th>Solde après</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var transaction in Model.Transactions)
+                            {
+                                <tr>
+                                    <td>@transaction.Id</td>
+                                    <td>@transaction.Date.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        <span class="badge @(transaction.Type == DevoirC_.TransactionType.Depot ? "bg-success" : "bg-danger")">
+                                            @(transaction.Type == DevoirC_.TransactionType.Depot ? "Dépôt" : "Retrait")
+                                        </span>
+                                    </td>
+                                    <td class="fw-semibold @(transaction.Montant > 0 ? "text-success" : "text-danger")">
+                                        @(transaction.Montant > 0 ? "+" : "")@transaction.Montant.ToString("N0") FCFA
+                                    </td>
+                                    <td>@transaction.SoldeApres.ToString("N0") FCFA</td>
+                                    <td>@transaction.Description</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+
+                    <!-- Pagination -->
+                    <nav class="mt-3 d-flex justify-content-center">
+                        <ul class="pagination pagination-sm">
+                            <li class="page-item @(ViewBag.Page <= 1 ? "disabled" : "")">
+                                <a class="page-link" href="?numero=@ViewBag.Numero&page=@(ViewBag.Page - 1)&type=@ViewBag.Type">Précédent</a>
+                            </li>
+                            @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                            {
+                                <li class="page-item @(i == ViewBag.Page ? "active" : "")">
+                                    <a class="page-link" href="?numero=@ViewBag.Numero&page=@i&type=@ViewBag.Type">@i</a>
+                                </li>
+                            }
+                            <li class="page-item @(ViewBag.Page >= ViewBag.TotalPages ? "disabled" : "")">
+                                <a class="page-link" href="?numero=@ViewBag.Numero&page=@(ViewBag.Page + 1)&type=@ViewBag.Type">Suivant</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+
+        </div>
+    }
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
